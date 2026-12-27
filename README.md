@@ -26,6 +26,7 @@ It targets **Linux, Windows, and macOS**, running with minimal runtime memory fo
 - **Physical Drive & SMART Telemetry**: Deep drive diagnostics reporting overall health, TBW (Total Bytes Written), Power-On Hours, Unsafe Shutdown counts, and error logs with automatic physical drive filtering.
 - **Tailscale Mesh VPN**: Live connection diagnostics, tailnet IP mapping, peer node status, and privileged network state management (`up` / `down`).
 - **Terminal Multiplexer (`tmux`)**: CLI session lifecycle management (`list`, `new`, `attach`, `kill`) with automatic interactive TTY console handover.
+- **SSH Key Management & Login Audit (`ssh`)**: Generates `ed25519` key pairs (100 KDF rounds), idempotently authorizes keys in `~/.ssh/authorized_keys`, tracks key purpose/fingerprints in `~/.nexus/data/ssh-keys.json`, cleans up private keys after `scp` retrieval (`--private-only`), and audits active SSH sessions and failed login attempts.
 - **Recurring Timers & Automation Engine**: Scaffolds, configures, and manages systemd timers (Linux), `launchd` agents (macOS), and Windows Task Scheduler tasks. Enforces deterministic sequential identifiers (`NX001-backup-db`), generates executable script stubs with `chmod +x`, provides rich schedule presets (`daily`, `midnight`, `hourly`, `weekly`, `twice-weekly`, `monthly`, `boot`) plus monotonic intervals (`every 15m`, `every 2h`), and launches your editor directly to add automation logic.
 - **Privileged System Power Controls**: Safe host reboot and shutdown operations with mandatory explicit confirmation guards across both CLI (`-y`) and Telegram (`/reboot confirm`).
 - **Defense-in-Depth Security**: Communication daemon runs strictly unprivileged; privileged operations (`smartctl`, `tailscale`, `zfs`, `reboot`, `poweroff`) are isolated via `PrivilegeRunner` with strict binary whitelisting.
@@ -686,7 +687,35 @@ sudo nexus backup restore /tmp/nexus-backup.zip.enc -p "MySuperSecretKey2026!" -
 nexus backup restore ~/nexus-user-backup.zip --user -y
 ```
 
-#### 12. Capabilities Introspection & Updates
+#### 12. SSH Key Management & Login Audit (`nexus ssh` / `nx ssh`)
+Nexus streamlines both client SSH key creation (e.g. GitHub) and remote VM passwordless bootstrap, while tracking key metadata (`~/.nexus/data/ssh-keys.json`) and auditing SSH access:
+
+```bash
+# On a new remote VM: generate host ed25519 key (100 KDF rounds), add to authorized_keys, and print scp/ssh instructions
+nexus ssh keygen --authorize --purpose "Proxmox media VM"
+
+# After downloading the private key via scp to your local machine, remove it from the VM while keeping authorized_keys & tracking
+nexus ssh rm my-vm-ed25519 --private-only
+
+# Generate a client key (e.g., for GitHub) without adding it to local authorized_keys
+nexus ssh keygen github --purpose "GitHub personal"
+
+# Idempotently authorize an existing public key string or .pub file
+nexus ssh authorize "ssh-ed25519 AAAA... user@laptop"
+
+# List all tracked and local ~/.ssh keys with type, fingerprint, purpose, and authorization status
+nexus ssh list
+nexus ssh list --json
+
+# Remove a key pair and revoke it from ~/.ssh/authorized_keys
+nexus ssh rm my-vm-ed25519 --revoke
+
+# Inspect active remote SSH sessions and recent failed login attempts
+nexus ssh sessions
+nexus ssh failed -n 20
+```
+
+#### 13. Capabilities Introspection & Updates
 ```bash
 # Introspect all registered capabilities and their RBAC permissions
 ./nexus capabilities list

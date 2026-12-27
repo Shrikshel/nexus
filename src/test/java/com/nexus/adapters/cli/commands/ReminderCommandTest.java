@@ -83,7 +83,7 @@ class ReminderCommandTest {
     void testNextSubcommand() {
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-001", "Team Sync", ReminderType.MEETING, "WORK",
-                LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
+                LocalDate.now().plusDays(10), LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.NONE, List.of("1h", "0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         storageManager.createReminder(req);
@@ -205,7 +205,7 @@ class ReminderCommandTest {
     @Test
     @DisplayName("Next subcommand displays all reminders when multiple share the same earliest trigger time")
     void testNextSubcommandMultipleSimultaneousEvents() {
-        LocalDate date = LocalDate.of(2026, 12, 1);
+        LocalDate date = LocalDate.now().plusDays(10);
         LocalTime time = LocalTime.of(10, 0);
 
         ReminderCreateRequest req1 = new ReminderCreateRequest(

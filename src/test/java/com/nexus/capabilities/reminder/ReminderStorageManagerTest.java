@@ -116,16 +116,19 @@ class ReminderStorageManagerTest {
     @Test
     @DisplayName("Updates existing reminder and recalculates stages")
     void testUpdateReminder() {
+        LocalDate initialDate = LocalDate.now().plusDays(5);
+        LocalDate updatedDate = LocalDate.now().plusDays(10);
+
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-001", "Old Title", ReminderType.EVENT, "GENERAL",
-                LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
+                initialDate, LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.NONE, List.of("1d", "0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         storageManager.createReminder(req);
 
         ReminderUpdateRequest updateReq = new ReminderUpdateRequest(
                 "EVT-001", "New Title", ReminderType.BILL, "FINANCE",
-                LocalDate.of(2026, 12, 5), LocalTime.of(11, 0), ZoneId.of("Asia/Kolkata"),
+                updatedDate, LocalTime.of(11, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.MONTHLY, List.of("3d", "1d", "0m"),
                 Map.of("0m", "Pay immediately"), Map.of("notes", "New note")
         );
@@ -136,7 +139,7 @@ class ReminderStorageManagerTest {
         ReminderEvent updated = updatedOpt.get();
         assertThat(updated.title()).isEqualTo("New Title");
         assertThat(updated.type()).isEqualTo(ReminderType.BILL);
-        assertThat(updated.targetDate()).isEqualTo(LocalDate.of(2026, 12, 5));
+        assertThat(updated.targetDate()).isEqualTo(updatedDate);
         assertThat(updated.stages()).hasSize(3);
         assertThat(updated.metadata().get("notes")).isEqualTo("New note");
     }

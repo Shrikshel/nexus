@@ -7,6 +7,7 @@ import com.nexus.capabilities.reminder.storage.ReminderStorageManager;
 import com.nexus.config.NexusProperties;
 import com.nexus.platform.backup.BackupCryptoService;
 import com.nexus.platform.backup.BackupManager;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,9 +33,19 @@ class BackupCommandTest {
     private BackupManager backupManager;
     private BackupCryptoService cryptoService;
     private NexusProperties properties;
+    private String originalUserHome;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
+        originalUserHome = System.getProperty("user.home");
+        Path tempHome = tempDir.resolve("home");
+        System.setProperty("user.home", tempHome.toString());
+
+        Path nexusDir = tempHome.resolve(".nexus");
+        Files.createDirectories(nexusDir.resolve("data"));
+        Files.writeString(nexusDir.resolve("config.yaml"), "nexus:\n  mode: cli\n");
+        Files.writeString(nexusDir.resolve("data/reminders.json"), "[]");
+
         ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
         cryptoService = new BackupCryptoService();
         ReminderStorageManager reminderStorageManager = Mockito.mock(ReminderStorageManager.class);
@@ -49,6 +60,13 @@ class BackupCommandTest {
         errWriter = new StringWriter();
         commandLine.setOut(new PrintWriter(outWriter));
         commandLine.setErr(new PrintWriter(errWriter));
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (originalUserHome != null) {
+            System.setProperty("user.home", originalUserHome);
+        }
     }
 
     @Test

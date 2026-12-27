@@ -60,7 +60,7 @@ class ReminderDispatchServiceTest {
     void testStageProgression() {
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-001", "Team Standup", ReminderType.MEETING, "WORK",
-                LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
+                LocalDate.now().plusDays(10), LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.NONE, List.of("1h", "0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         ReminderEvent event = storageManager.createReminder(req);
@@ -109,9 +109,10 @@ class ReminderDispatchServiceTest {
     @Test
     @DisplayName("Completes one-off event and disarms timers after final stage")
     void testOneOffEventCompletion() {
+        LocalDate targetDate = LocalDate.now().plusDays(10);
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-001", "One-time Conference", ReminderType.EVENT, "WORK",
-                LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
+                targetDate, LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.NONE, List.of("0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         storageManager.createReminder(req);
@@ -121,7 +122,7 @@ class ReminderDispatchServiceTest {
         ReminderEvent completed = storageManager.findByIdOrUuid("EVT-001").orElseThrow();
         assertThat(completed.state().status()).isEqualTo("COMPLETED");
         assertThat(completed.history()).hasSize(1);
-        assertThat(completed.history().get(0).cycle()).isEqualTo("2026");
+        assertThat(completed.history().get(0).cycle()).isEqualTo(String.valueOf(targetDate.getYear()));
 
         verify(schedulerProvider, times(1)).disarmTimer("EVT-001");
     }
@@ -219,7 +220,7 @@ class ReminderDispatchServiceTest {
     void testTestDispatch() {
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-001", "Dentist Appointment", ReminderType.EVENT, "HEALTH",
-                LocalDate.of(2026, 12, 15), LocalTime.of(14, 0), ZoneId.of("Asia/Kolkata"),
+                LocalDate.now().plusDays(10), LocalTime.of(14, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.NONE, List.of("1d", "0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         storageManager.createReminder(req);

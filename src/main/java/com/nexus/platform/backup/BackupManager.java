@@ -136,12 +136,17 @@ public class BackupManager {
                     hostname = InetAddress.getLocalHost().getHostName();
                 } catch (Exception ignored) {}
 
+                String nexusVersion = BackupManager.class.getPackage().getImplementationVersion();
+                if (nexusVersion == null || nexusVersion.isBlank()) {
+                    nexusVersion = "0.0.25-SNAPSHOT";
+                }
+
                 manifest = new BackupManifest(
                         1,
                         Instant.now(),
                         hostname,
                         System.getProperty("os.name") + " " + System.getProperty("os.version"),
-                        "0.0.21-SNAPSHOT",
+                        nexusVersion,
                         request.encrypt(),
                         scopes,
                         stats,
