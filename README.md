@@ -847,12 +847,24 @@ When scheduled health sweeps detect issues, alerts are automatically pushed to T
    - **CLI**: Interactive terminal prompt or explicit `-y` / `--yes` flag.
    - **Telegram**: Requires explicit `confirm` argument (e.g., `/reboot confirm`).
 
-5. **Configuring Sudoers for Non-Root Daemon Execution**:
-   To allow the unprivileged `nexus` user to perform privileged telemetry and network operations without running the daemon as root:
-   ```sudoers
-   # /etc/sudoers.d/nexus
-   nexus ALL=(ALL) NOPASSWD: /usr/sbin/smartctl, /usr/bin/tailscale, /sbin/shutdown, /sbin/reboot, /sbin/poweroff, /bin/systemctl, /sbin/zfs, /sbin/zpool, /usr/sbin/zfs, /usr/sbin/zpool
+5. **Configuring Passwordless `sudo` (`NOPASSWD`) for Specific Commands**:
+   When running as a non-root user, `PrivilegeRunner` invokes whitelisted binaries with `sudo -n` (non-interactive). To allow commands like `nexus system poweroff`, `nexus system reboot`, and `nexus tailscale up/down` (including via Telegram) without a password prompt, add a scoped `NOPASSWD` rule in `/etc/sudoers.d/nexus` (replacing `<your-user>` with your username or `nexus`):
+
+   ```bash
+   # Minimal rule (power controls + Tailscale only):
+   sudo tee /etc/sudoers.d/nexus >/dev/null <<EOF
+   <your-user> ALL=(ALL) NOPASSWD: /usr/bin/tailscale, /usr/sbin/shutdown, /sbin/shutdown, /usr/sbin/reboot, /sbin/reboot, /usr/sbin/poweroff, /sbin/poweroff
+   EOF
+   sudo chmod 0440 /etc/sudoers.d/nexus
+   sudo visudo -cf /etc/sudoers.d/nexus
    ```
+
+   Or include all Nexus telemetry & service binaries (`smartctl`, `systemctl`, `zfs`, `zpool`):
+   ```sudoers
+   # /etc/sudoers.d/nexus (full non-root capability set)
+   <your-user> ALL=(ALL) NOPASSWD: /usr/sbin/smartctl, /usr/bin/tailscale, /usr/sbin/shutdown, /sbin/shutdown, /usr/sbin/reboot, /sbin/reboot, /usr/sbin/poweroff, /sbin/poweroff, /usr/bin/systemctl, /bin/systemctl, /usr/sbin/zfs, /sbin/zfs, /usr/sbin/zpool, /sbin/zpool
+   ```
+   > **Tip:** Run `which tailscale shutdown reboot poweroff` on your host to confirm the exact paths match your distribution (e.g. `/usr/sbin/*` vs `/sbin/*`).
 
 6. **Role-Based Access Control (RBAC)**:
    Fine-grained permissions (`READ_SYSTEM`, `READ_STORAGE`, `WRITE_NETWORK`, `WRITE_PROCESSES`, `ADMIN_POWER`) ensure callers only access authorized capabilities.
