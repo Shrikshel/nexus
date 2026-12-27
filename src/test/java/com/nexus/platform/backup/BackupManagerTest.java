@@ -5,6 +5,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.nexus.capabilities.reminder.scheduler.ReminderSchedulerProvider;
 import com.nexus.capabilities.reminder.storage.ReminderStorageManager;
 import com.nexus.platform.backup.dto.*;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,14 +28,30 @@ class BackupManagerTest {
     private ReminderStorageManager reminderStorageManager;
     private ReminderSchedulerProvider reminderSchedulerProvider;
     private BackupManager backupManager;
+    private String originalUserHome;
 
     @BeforeEach
-    void setup() {
+    void setup(@TempDir Path tempHome) throws IOException {
+        originalUserHome = System.getProperty("user.home");
+        System.setProperty("user.home", tempHome.toString());
+
+        Path nexusDir = tempHome.resolve(".nexus");
+        Files.createDirectories(nexusDir.resolve("data"));
+        Files.writeString(nexusDir.resolve("config.yaml"), "nexus:\n  mode: cli\n");
+        Files.writeString(nexusDir.resolve("data/reminders.json"), "[]");
+
         objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
         cryptoService = new BackupCryptoService();
         reminderStorageManager = mock(ReminderStorageManager.class);
         reminderSchedulerProvider = mock(ReminderSchedulerProvider.class);
         backupManager = new BackupManager(objectMapper, cryptoService, reminderStorageManager, reminderSchedulerProvider);
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (originalUserHome != null) {
+            System.setProperty("user.home", originalUserHome);
+        }
     }
 
     @Test

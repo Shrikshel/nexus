@@ -29,7 +29,8 @@ public final class NexusCliHelpCustomizer {
             new CommandGroup("CORE & SYSTEM", List.of(
                     new CommandEntry("system", "Host hardware, CPU, memory, OS audit, and privileged power"),
                     new CommandEntry("daemon", "Manage background agent service (install, start, stop, status)"),
-                    new CommandEntry("logs", "Stream and inspect centralized PM2-style application logs")
+                    new CommandEntry("logs", "Stream and inspect centralized PM2-style application logs"),
+                    new CommandEntry("tui", "Interactive Terminal User Interface dashboard (host, timers, reminders)")
             )),
             new CommandGroup("AUTOMATION & SERVICES", List.of(
                     new CommandEntry("timer", "Manage recurring timers and scripts (systemd, launchd, task scheduler)"),
@@ -39,7 +40,8 @@ public final class NexusCliHelpCustomizer {
             )),
             new CommandGroup("STORAGE & WORKSPACES", List.of(
                     new CommandEntry("zfs", "Inspect OpenZFS storage pools, datasets, snapshots, and properties"),
-                    new CommandEntry("tmux", "Terminal multiplexer session lifecycle (list, new, attach, kill)")
+                    new CommandEntry("tmux", "Terminal multiplexer session lifecycle (list, new, attach, kill)"),
+                    new CommandEntry("ssh", "Manage SSH keys, host authorization, active sessions, and login audit")
             )),
             new CommandGroup("AGENT CONFIGURATION", List.of(
                     new CommandEntry("config", "Inspect, edit, reload, and validate config.yml"),
@@ -71,6 +73,11 @@ public final class NexusCliHelpCustomizer {
                     "nx logs -f                         # Stream logs in real-time",
                     "nx logs --audit                    # Inspect security and command audit trail",
                     "nx logs --flush                    # Clear/truncate active log files"
+            )),
+            Map.entry("tui", List.of(
+                    "nx tui                             # Launch interactive terminal user interface",
+                    "nx dashboard                       # Alias to launch TUI dashboard",
+                    "nx ui                              # Alias to launch TUI"
             )),
             Map.entry("timer", List.of(
                     "nx timer list                      # View scheduled timers across all scopes",
@@ -124,6 +131,14 @@ public final class NexusCliHelpCustomizer {
                     "nx tmux new dev-work              # Create and attach to a new tmux session",
                     "nx tmux attach dev-work           # Handover console to existing session",
                     "nx tmux kill dev-work             # Terminate specified tmux session"
+            )),
+            Map.entry("ssh", List.of(
+                    "nx ssh list                       # List tracked & local SSH keys with status",
+                    "nx ssh keygen --authorize         # Generate host ed25519 key & add to authorized_keys",
+                    "nx ssh keygen github -p 'GitHub'  # Generate client key without local authorization",
+                    "nx ssh rm my-vm-ed25519 --private-only # Remove private key after scp download",
+                    "nx ssh sessions                   # Inspect active remote SSH sessions",
+                    "nx ssh failed                     # Audit recent failed SSH login attempts"
             )),
             Map.entry("config", List.of(
                     "nx config path                    # Print active configuration file path",

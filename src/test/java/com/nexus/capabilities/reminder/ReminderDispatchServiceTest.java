@@ -60,7 +60,7 @@ class ReminderDispatchServiceTest {
     void testStageProgression() {
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-001", "Team Standup", ReminderType.MEETING, "WORK",
-                LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
+                LocalDate.now().plusDays(10), LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.NONE, List.of("1h", "0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         ReminderEvent event = storageManager.createReminder(req);
@@ -85,11 +85,13 @@ class ReminderDispatchServiceTest {
     @Test
     @DisplayName("Synthesizes birthday age celebration message on 0m stage")
     void testBirthdayCelebrationMessage() {
+        LocalDate targetDate = LocalDate.now().plusDays(30);
+        int birthYear = targetDate.getYear() - 36;
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-BDAY", "Alice's Birthday", ReminderType.BIRTHDAY, "FAMILY",
-                LocalDate.of(2026, 11, 25), LocalTime.of(9, 0), ZoneId.of("Asia/Kolkata"),
+                targetDate, LocalTime.of(9, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.YEARLY, List.of("0m"), Collections.emptyMap(),
-                Map.of("birthYear", 1990)
+                Map.of("birthYear", birthYear)
         );
         storageManager.createReminder(req);
 
@@ -107,9 +109,10 @@ class ReminderDispatchServiceTest {
     @Test
     @DisplayName("Completes one-off event and disarms timers after final stage")
     void testOneOffEventCompletion() {
+        LocalDate targetDate = LocalDate.now().plusDays(10);
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-001", "One-time Conference", ReminderType.EVENT, "WORK",
-                LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
+                targetDate, LocalTime.of(10, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.NONE, List.of("0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         storageManager.createReminder(req);
@@ -119,7 +122,7 @@ class ReminderDispatchServiceTest {
         ReminderEvent completed = storageManager.findByIdOrUuid("EVT-001").orElseThrow();
         assertThat(completed.state().status()).isEqualTo("COMPLETED");
         assertThat(completed.history()).hasSize(1);
-        assertThat(completed.history().get(0).cycle()).isEqualTo("2026");
+        assertThat(completed.history().get(0).cycle()).isEqualTo(String.valueOf(targetDate.getYear()));
 
         verify(schedulerProvider, times(1)).disarmTimer("EVT-001");
     }
@@ -127,9 +130,10 @@ class ReminderDispatchServiceTest {
     @Test
     @DisplayName("Rolls over recurring event across recurrence interval (MONTHLY)")
     void testMonthlyRecurrenceRollover() {
+        LocalDate baseDate = LocalDate.now().plusMonths(1);
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-BILL", "Monthly Rent", ReminderType.BILL, "FINANCE",
-                LocalDate.of(2026, 11, 1), LocalTime.of(9, 0), ZoneId.of("Asia/Kolkata"),
+                baseDate, LocalTime.of(9, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.MONTHLY, List.of("0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         storageManager.createReminder(req);
@@ -137,10 +141,10 @@ class ReminderDispatchServiceTest {
         dispatchService.dispatch("EVT-BILL");
 
         ReminderEvent rolledOver = storageManager.findByIdOrUuid("EVT-BILL").orElseThrow();
-        assertThat(rolledOver.targetDate()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(rolledOver.targetDate()).isEqualTo(baseDate.plusMonths(1));
         assertThat(rolledOver.state().status()).isEqualTo("ACTIVE");
         assertThat(rolledOver.history()).hasSize(1);
-        assertThat(rolledOver.history().get(0).targetDate()).isEqualTo(LocalDate.of(2026, 11, 1));
+        assertThat(rolledOver.history().get(0).targetDate()).isEqualTo(baseDate);
 
         // Timers rearms for new target date
         verify(schedulerProvider, times(1)).armTimer(any(ReminderEvent.class));
@@ -189,9 +193,10 @@ class ReminderDispatchServiceTest {
     @Test
     @DisplayName("Rolls over sub-day recurring event advancing both date and clock (EVERY 16h)")
     void testSubDayRecurrenceRollover() {
+        LocalDate baseDate = LocalDate.now().plusDays(2);
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-SHIFT", "Shift Handover", ReminderType.EVENT, "WORK",
-                LocalDate.of(2026, 11, 24), LocalTime.of(18, 0), ZoneId.of("Asia/Kolkata"),
+                baseDate, LocalTime.of(18, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.fromString("every 16h"), List.of("0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         storageManager.createReminder(req);
@@ -199,12 +204,13 @@ class ReminderDispatchServiceTest {
         dispatchService.dispatch("EVT-SHIFT");
 
         ReminderEvent rolledOver = storageManager.findByIdOrUuid("EVT-SHIFT").orElseThrow();
-        assertThat(rolledOver.targetDate()).isEqualTo(LocalDate.of(2026, 11, 25));
+        LocalDate expectedNextDate = baseDate.plusDays(1);
+        assertThat(rolledOver.targetDate()).isEqualTo(expectedNextDate);
         assertThat(rolledOver.targetTime()).isEqualTo(LocalTime.of(10, 0));
         assertThat(rolledOver.state().status()).isEqualTo("ACTIVE");
-        assertThat(rolledOver.state().activeCycle()).isEqualTo("2026-11-25T10:00");
+        assertThat(rolledOver.state().activeCycle()).isEqualTo(expectedNextDate + "T10:00");
         assertThat(rolledOver.history()).hasSize(1);
-        assertThat(rolledOver.history().get(0).targetDate()).isEqualTo(LocalDate.of(2026, 11, 24));
+        assertThat(rolledOver.history().get(0).targetDate()).isEqualTo(baseDate);
 
         verify(schedulerProvider, times(1)).armTimer(any(ReminderEvent.class));
     }
@@ -214,7 +220,7 @@ class ReminderDispatchServiceTest {
     void testTestDispatch() {
         ReminderCreateRequest req = new ReminderCreateRequest(
                 "EVT-001", "Dentist Appointment", ReminderType.EVENT, "HEALTH",
-                LocalDate.of(2026, 12, 15), LocalTime.of(14, 0), ZoneId.of("Asia/Kolkata"),
+                LocalDate.now().plusDays(10), LocalTime.of(14, 0), ZoneId.of("Asia/Kolkata"),
                 ReminderRecurrence.NONE, List.of("1d", "0m"), Collections.emptyMap(), Collections.emptyMap()
         );
         storageManager.createReminder(req);
