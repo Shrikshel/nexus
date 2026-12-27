@@ -95,10 +95,17 @@
                 </configuration>
             </plugin>
 
-            <!-- Spring Boot Maven Plugin for Executable Fat JAR and AOT processing -->
+            <!-- Spring Boot Maven Plugin for Executable Fat JAR, build-info, and AOT processing -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build-info</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

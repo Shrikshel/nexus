@@ -2,6 +2,7 @@ package com.nexus.platform;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexus.config.NexusVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,7 +27,7 @@ public class NexusUpdateService {
 
     private static final Logger log = LoggerFactory.getLogger(NexusUpdateService.class);
 
-    public static final String CURRENT_VERSION = "0.0.26-SNAPSHOT";
+    public static final String CURRENT_VERSION = NexusVersion.get();
     public static final String DEFAULT_REPO = "Shrikshel/nexus";
 
     private final PlatformDetector platformDetector;

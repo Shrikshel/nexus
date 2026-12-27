@@ -1,6 +1,7 @@
 package com.nexus.adapters.cli;
 
 import com.nexus.adapters.cli.commands.*;
+import com.nexus.config.NexusVersion;
 import org.springframework.stereotype.Component;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -19,7 +20,7 @@ import java.util.concurrent.Callable;
     name = "nexus",
     aliases = {"nx", "n", "nxs", "nexux"},
     description = "Nexus: Cross-Platform Host Management Agent",
-    version = "Nexus 0.0.26-SNAPSHOT",
+    versionProvider = NexusCliRootCommand.VersionProvider.class,
     mixinStandardHelpOptions = true,
     subcommands = {
         SystemCommand.class,
@@ -77,6 +78,13 @@ public class NexusCliRootCommand implements Callable<Integer> {
         this.json = false;
         this.verbose = false;
         this.configFile = null;
+    }
+
+    public static class VersionProvider implements CommandLine.IVersionProvider {
+        @Override
+        public String[] getVersion() {
+            return new String[]{"Nexus " + NexusVersion.get()};
+        }
     }
 
     @Override

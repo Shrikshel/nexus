@@ -1,6 +1,7 @@
 package com.nexus.platform.backup;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nexus.config.NexusVersion;
 import com.nexus.capabilities.reminder.dto.ReminderEvent;
 import com.nexus.capabilities.reminder.scheduler.ReminderSchedulerProvider;
 import com.nexus.capabilities.reminder.storage.ReminderStorageManager;
@@ -136,17 +137,12 @@ public class BackupManager {
                     hostname = InetAddress.getLocalHost().getHostName();
                 } catch (Exception ignored) {}
 
-                String nexusVersion = BackupManager.class.getPackage().getImplementationVersion();
-                if (nexusVersion == null || nexusVersion.isBlank()) {
-                    nexusVersion = "0.0.25-SNAPSHOT";
-                }
-
                 manifest = new BackupManifest(
                         1,
                         Instant.now(),
                         hostname,
                         System.getProperty("os.name") + " " + System.getProperty("os.version"),
-                        nexusVersion,
+                        NexusVersion.get(),
                         request.encrypt(),
                         scopes,
                         stats,

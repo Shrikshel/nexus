@@ -1,5 +1,6 @@
 package com.nexus.adapters.cli;
 
+import com.nexus.config.NexusVersion;
 import picocli.CommandLine;
 import picocli.CommandLine.Help;
 import picocli.CommandLine.Help.ColorScheme;
@@ -216,8 +217,9 @@ public final class NexusCliHelpCustomizer {
 
         map.put(UsageMessageSpec.SECTION_KEY_HEADER, help ->
                 help.colorScheme().ansi().text(String.format(
-                        "@|bold,yellow ⚡ Nexus Host Management Agent|@  @|bold,cyan [v0.0.11-SNAPSHOT]|@%n" +
-                        "Cross-platform host telemetry, service orchestration, and automated operations.%n%n"
+                        "@|bold,yellow ⚡ Nexus Host Management Agent|@  @|bold,cyan [v%s]|@%n" +
+                        "Cross-platform host telemetry, service orchestration, and automated operations.%n%n",
+                        NexusVersion.get()
                 )).toString()
         );
 
